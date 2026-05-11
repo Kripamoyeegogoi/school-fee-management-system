@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.name }}{% endblock %}
+{% block page_title %}Student Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-between align-items-center mb-3">
+    <div>
+        <h2 style="font-size:20px;font-weight:700;">{{ student.name }}</h2>
+        <span class="text-muted">{{ student.roll_no }} · {{ student.student_class }}</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'student-edit' student.pk %}" class="btn btn-outline btn-sm"><i class="bi bi-pencil"></i> Edit</a>
+        <a href="{% url 'student-list' %}" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+</div>
+
+<!-- Info + Summary -->
+<div class="row mb-3">
+    <div class="col-6">
+        <div class="card">
+            <div class="card-body">
+                <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Student Information</h3>
+                <table class="table">
+                    <tr><td class="text-muted" style="width:140px;">Parent Name</td><td>{{ student.parent_name }}</td></tr>
+                    <tr><td class="text-muted">Contact</td><td>{{ student.contact }}</td></tr>
+                    <tr><td class="text-muted">Status</td><td>{% if student.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-secondary">Inactive</span>{% endif %}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-6">
+        <div class="card">
+            <div class="card-body">
+                <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Fee Summary</h3>
+                <div class="row">
+                    <div class="col-4">
+                        <div class="stat-card" style="padding:14px;">
+                            <div class="stat-label">Total Due</div>
+                            <div class="stat-value" style="font-size:18px;">₹{{ total_due|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-card" style="padding:14px;">
+                            <div class="stat-label">Total Paid</div>
+                            <div class="stat-value" style="font-size:18px;color:#2D6A4F;">₹{{ total_paid|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-card" style="padding:14px;">
+                            <div class="stat-label">Balance</div>
+                            <div class="stat-value" style="font-size:18px;color:{% if balance > 0 %}#AE4A4A{% else %}#2D6A4F{% endif %};">₹{{ balance|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fee Assignments -->
+<div class="card mb-3">
+    <div class="card-body">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Fee Assignments</h3>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Fee Head</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in assignments %}
+                <tr>
+                    <td>{{ a.fee_structure.fee_type.name }}</td>
+                    <td>₹{{ a.total_amount|floatformat:2 }}</td>
+                    <td>₹{{ a.paid_amount|floatformat:2 }}</td>
+                    <td>₹{{ a.balance|floatformat:2 }}</td>
+                    <td>{{ a.fee_structure.due_date|date:"d M Y" }}</td>
+                    <td>
+                        {% if a.is_paid %}
+                            <span class="badge badge-success">Paid</span>
+                        {% elif a.paid_amount > 0 %}
+                            <span class="badge badge-warning">Partial</span>
+                        {% else %}
+                            <span class="badge badge-danger">Unpaid</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted">No fee assignments</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Payment History -->
+<div class="card">
+    <div class="card-body">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Payment History</h3>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Receipt No</th>
+                    <th>Date</th>
+                    <th>Mode</th>
+                    <th>Amount</th>
+                    <th>Fee Heads</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td><a href="{% url 'receipt-detail' p.pk %}">{{ p.receipt_no }}</a></td>
+                    <td>{{ p.date|date:"d M Y" }}</td>
+                    <td><span class="badge badge-secondary">{{ p.payment_mode }}</span></td>
+                    <td>₹{{ p.total_amount|floatformat:2 }}</td>
+                    <td>{% for item in p.items.all %}{{ item.fee_type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                    <td><a href="{% url 'receipt-detail' p.pk %}" class="btn btn-outline btn-sm"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted">No payments yet</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

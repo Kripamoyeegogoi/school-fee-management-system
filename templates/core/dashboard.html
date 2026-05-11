@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="row mb-3">
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="d-flex justify-between align-items-center">
+                <div>
+                    <div class="stat-label">Collected This Month</div>
+                    <div class="stat-value">₹{{ collected_this_month|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon green"><i class="bi bi-currency-rupee"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="d-flex justify-between align-items-center">
+                <div>
+                    <div class="stat-label">Total Pending</div>
+                    <div class="stat-value">₹{{ pending_amount|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon orange"><i class="bi bi-hourglass-split"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="d-flex justify-between align-items-center">
+                <div>
+                    <div class="stat-label">Active Students</div>
+                    <div class="stat-value">{{ active_students }}</div>
+                </div>
+                <div class="stat-icon blue"><i class="bi bi-people"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="d-flex justify-between align-items-center">
+                <div>
+                    <div class="stat-label">Defaulters</div>
+                    <div class="stat-value">{{ defaulters_count }}</div>
+                </div>
+                <div class="stat-icon red"><i class="bi bi-exclamation-triangle"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row mb-3">
+    <div class="col-6">
+        <div class="card">
+            <div class="card-body">
+                <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Monthly Collection</h3>
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6">
+        <div class="card">
+            <div class="card-body">
+                <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Paid vs Pending</h3>
+                <div class="chart-container">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Payments -->
+<div class="card">
+    <div class="card-body">
+        <div class="section-header">
+            <h3 style="font-size:14px;font-weight:600;">Recent Payments</h3>
+            <a href="{% url 'receipt-list' %}" class="btn btn-outline btn-sm">View All</a>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Amount</th>
+                    <th>Mode</th>
+                    <th>Date</th>
+                    <th>Receipt No</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in recent_payments %}
+                <tr>
+                    <td>{{ payment.student.name }}</td>
+                    <td>₹{{ payment.total_amount|floatformat:2 }}</td>
+                    <td><span class="badge badge-secondary">{{ payment.payment_mode }}</span></td>
+                    <td>{{ payment.date|date:"d M Y" }}</td>
+                    <td><a href="{% url 'receipt-detail' payment.pk %}">{{ payment.receipt_no }}</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No payments yet</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chartLabels = {{ chart_labels|safe }};
+    const chartData = {{ chart_data|safe }};
+
+    // Bar Chart
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: 'Collection (₹)',
+                data: chartData,
+                backgroundColor: '#2D6A4F',
+                borderRadius: 4,
+                maxBarThickness: 40,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#F0EDE8' },
+                    ticks: { font: { family: 'Inter', size: 11 }, color: '#6B6660' }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { family: 'Inter', size: 11 }, color: '#6B6660' }
+                }
+            }
+        }
+    });
+
+    // Pie Chart
+    new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Fully Paid', 'Pending'],
+            datasets: [{
+                data: [{{ fully_paid }}, {{ pending_students }}],
+                backgroundColor: ['#2D6A4F', '#C77B3A'],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { font: { family: 'Inter', size: 12 }, color: '#1C1C1E', padding: 16 }
+                }
+            },
+            cutout: '60%',
+        }
+    });
+</script>
+{% endblock %}

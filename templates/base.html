@@ -1,0 +1,92 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} — {{ school_settings.name|default:"School Fee System" }}</title>
+    <meta name="description" content="School Fee Management System">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            {% if school_settings.logo %}
+                <img src="{{ school_settings.logo.url }}" alt="Logo">
+            {% else %}
+                <div style="width:36px;height:36px;background:#2D6A4F;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;">S</div>
+            {% endif %}
+            <div>
+                <div class="brand-name">{{ school_settings.name|default:"School Fee" }}</div>
+                <div class="brand-sub">Management System</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-label">Main</div>
+            <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2"></i> Dashboard
+            </a>
+            <a href="{% url 'student-list' %}" class="{% if 'student' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-people"></i> Students
+            </a>
+
+            <div class="nav-label">Fee Operations</div>
+            <a href="{% url 'fee-structure-list' %}" class="{% if 'fee-structure' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-list-columns"></i> Fee Structure
+            </a>
+            <a href="{% url 'fee-collection' %}" class="{% if request.resolver_match.url_name == 'fee-collection' %}active{% endif %}">
+                <i class="bi bi-cash-stack"></i> Collect Fee
+            </a>
+            <a href="{% url 'receipt-list' %}" class="{% if 'receipt' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-receipt"></i> Receipts
+            </a>
+            <a href="{% url 'defaulters-list' %}" class="{% if request.resolver_match.url_name == 'defaulters-list' %}active{% endif %}">
+                <i class="bi bi-exclamation-triangle"></i> Defaulters
+            </a>
+
+            <div class="nav-label">Analytics</div>
+            <a href="{% url 'reports-index' %}" class="{% if 'report' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-bar-chart-line"></i> Reports
+            </a>
+            <a href="{% url 'settings' %}" class="{% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="{% url 'logout' %}">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+            <div class="admin-info">
+                <i class="bi bi-person-circle"></i>
+                {{ request.user.get_full_name|default:request.user.username }}
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

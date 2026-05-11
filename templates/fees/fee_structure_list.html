@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Fee Structure{% endblock %}
+{% block page_title %}Fee Structure{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>Fee Types & Structures</h2>
+    <div class="d-flex gap-2">
+        <a href="{% url 'feetype-add' %}" class="btn btn-outline"><i class="bi bi-plus-lg"></i> Add Fee Type</a>
+        <a href="{% url 'fee-structure-add' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Structure</a>
+    </div>
+</div>
+
+<!-- Fee Types -->
+<div class="card mb-3">
+    <div class="card-body">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Fee Types</h3>
+        <div class="d-flex gap-2" style="flex-wrap:wrap;">
+            {% for ft in fee_types %}
+            <div style="display:inline-flex;align-items:center;gap:8px;background:#F0EDE8;padding:6px 12px;border-radius:6px;font-size:13px;">
+                {{ ft.name }}
+                <a href="{% url 'feetype-edit' ft.pk %}" style="color:#6B6660;" title="Edit"><i class="bi bi-pencil" style="font-size:12px;"></i></a>
+                <a href="{% url 'feetype-delete' ft.pk %}" style="color:#AE4A4A;" title="Delete"><i class="bi bi-x-lg" style="font-size:12px;"></i></a>
+            </div>
+            {% empty %}
+            <span class="text-muted">No fee types defined. Add one first.</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Assign -->
+<div class="card mb-3">
+    <div class="card-body">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Bulk Assign to Class</h3>
+        <form method="post" action="{% url 'fee-bulk-assign' %}" class="d-flex gap-2 align-items-center" style="flex-wrap:wrap;">
+            {% csrf_token %}
+            <div>
+                <label class="form-label">Class</label>
+                {{ bulk_form.fee_class }}
+            </div>
+            <div>
+                <label class="form-label">Academic Year</label>
+                {{ bulk_form.academic_year }}
+            </div>
+            <div style="padding-top:20px;">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-people"></i> Assign to All Students</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Structures Table -->
+<div class="card">
+    <div class="card-body">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;">Fee Structures</h3>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Class</th>
+                    <th>Fee Type</th>
+                    <th>Academic Year</th>
+                    <th>Amount</th>
+                    <th>Due Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in structures %}
+                <tr>
+                    <td>{{ s.fee_class }}</td>
+                    <td>{{ s.fee_type }}</td>
+                    <td>{{ s.academic_year }}</td>
+                    <td><strong>₹{{ s.amount|floatformat:2 }}</strong></td>
+                    <td>{{ s.due_date|date:"d M Y" }}</td>
+                    <td>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'fee-structure-edit' s.pk %}" class="btn btn-outline btn-sm"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'fee-structure-delete' s.pk %}" class="btn btn-danger btn-sm"><i class="bi bi-trash3"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted" style="padding:24px;">No fee structures defined yet</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

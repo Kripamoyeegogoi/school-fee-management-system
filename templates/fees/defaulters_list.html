@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Defaulters{% endblock %}
+{% block page_title %}Defaulters{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div class="filter-bar">
+        <form method="get" class="d-flex gap-2">
+            <select name="class_filter" class="form-select" style="min-width:160px;">
+                <option value="">All Classes</option>
+                {% for cls in classes %}
+                    <option value="{{ cls.pk }}" {% if class_filter == cls.pk|stringformat:"d" %}selected{% endif %}>{{ cls }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel"></i> Filter</button>
+        </form>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'defaulters-report-pdf' %}{% if class_filter %}?class_filter={{ class_filter }}{% endif %}" class="btn btn-outline btn-sm"><i class="bi bi-file-pdf"></i> Export PDF</a>
+        <a href="{% url 'defaulters-report-excel' %}{% if class_filter %}?class_filter={{ class_filter }}{% endif %}" class="btn btn-outline btn-sm"><i class="bi bi-file-earmark-excel"></i> Export Excel</a>
+    </div>
+</div>
+
+<!-- Color Legend -->
+<div class="color-legend">
+    <div class="legend-item">
+        <div class="swatch swatch-yellow"></div>
+        <span>0-30 days overdue</span>
+    </div>
+    <div class="legend-item">
+        <div class="swatch swatch-orange"></div>
+        <span>31-60 days overdue</span>
+    </div>
+    <div class="legend-item">
+        <div class="swatch swatch-red"></div>
+        <span>60+ days overdue</span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Fee Head</th>
+                    <th>Total Due</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Days Overdue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in defaulters %}
+                <tr class="{{ d.row_class }}">
+                    <td><a href="{% url 'student-detail' d.student.pk %}">{{ d.student.name }}</a></td>
+                    <td>{{ d.student.student_class }}</td>
+                    <td>{{ d.fee_structure.fee_type.name }}</td>
+                    <td>₹{{ d.total_amount|floatformat:2 }}</td>
+                    <td>₹{{ d.paid_amount|floatformat:2 }}</td>
+                    <td><strong>₹{{ d.balance|floatformat:2 }}</strong></td>
+                    <td>{{ d.days_overdue }} days</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i class="bi bi-check-circle"></i>
+                            <p>No defaulters found. All fees are paid!</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

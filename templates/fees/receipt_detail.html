@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Receipt {{ payment.receipt_no }}{% endblock %}
+{% block page_title %}Receipt{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-between align-items-center mb-3 no-print">
+    <a href="{% url 'receipt-list' %}" class="btn btn-outline btn-sm"><i class="bi bi-arrow-left"></i> Back to Receipts</a>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-outline btn-sm"><i class="bi bi-printer"></i> Print</button>
+        <a href="{% url 'receipt-pdf' payment.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-file-pdf"></i> Download PDF</a>
+    </div>
+</div>
+
+<div class="receipt-card">
+    <!-- School Header -->
+    <div class="receipt-header">
+        <h2>{{ school_settings.name|default:"School Name" }}</h2>
+        <p>{{ school_settings.address|default:"School Address" }}</p>
+        <p>Phone: {{ school_settings.phone|default:"-" }}</p>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #E0DDD8;margin:16px 0;">
+
+    <div class="receipt-title">FEE RECEIPT</div>
+
+    <!-- Student Info -->
+    <div class="receipt-info-grid">
+        <div class="receipt-info-item">
+            <span class="label">Receipt No:</span>
+            <span class="value">{{ payment.receipt_no }}</span>
+        </div>
+        <div class="receipt-info-item">
+            <span class="label">Date:</span>
+            <span class="value">{{ payment.date|date:"d M Y" }}</span>
+        </div>
+        <div class="receipt-info-item">
+            <span class="label">Student:</span>
+            <span class="value">{{ payment.student.name }}</span>
+        </div>
+        <div class="receipt-info-item">
+            <span class="label">Class:</span>
+            <span class="value">{{ payment.student.student_class }}</span>
+        </div>
+        <div class="receipt-info-item">
+            <span class="label">Roll No:</span>
+            <span class="value">{{ payment.student.roll_no }}</span>
+        </div>
+        <div class="receipt-info-item">
+            <span class="label">Payment Mode:</span>
+            <span class="value">{{ payment.payment_mode }}</span>
+        </div>
+    </div>
+
+    <!-- Fee Items Table -->
+    <table class="table" style="margin-top:16px;">
+        <thead>
+            <tr>
+                <th style="width:40px;">#</th>
+                <th>Fee Head</th>
+                <th style="text-align:right;">Amount (₹)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ item.fee_type.name }}</td>
+                <td style="text-align:right;">₹{{ item.amount_paid|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="receipt-total">
+        Total: ₹{{ payment.total_amount|floatformat:2 }}
+    </div>
+
+    {% if payment.notes %}
+    <div style="margin-top:16px;font-size:12px;color:#6B6660;">
+        <strong>Notes:</strong> {{ payment.notes }}
+    </div>
+    {% endif %}
+
+    <!-- Signature -->
+    <div class="receipt-footer">
+        <div class="sig-line">Authorized Signatory</div>
+    </div>
+</div>
+{% endblock %}

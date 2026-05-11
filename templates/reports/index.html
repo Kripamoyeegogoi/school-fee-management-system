@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Collection Report -->
+    <div class="col-4">
+        <div class="card">
+            <div class="card-body">
+                <h3 style="font-size:15px;font-weight:600;margin-bottom:4px;"><i class="bi bi-bar-chart-line me-1" style="color:#2D6A4F;"></i> Collection Report</h3>
+                <p class="text-muted" style="font-size:12px;margin-bottom:16px;">Fee collection summary by date range and class</p>
+                <form id="collectionForm">
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label">Date From</label>
+                        <input type="date" name="date_from" class="form-control">
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label">Date To</label>
+                        <input type="date" name="date_to" class="form-control">
+                    </div>
+                    <div style="margin-bottom:16px;">
+                        <label class="form-label">Class (Optional)</label>
+                        <select name="class_filter" class="form-select">
+                            <option value="">All Classes</option>
+                            {% for cls in classes %}
+                                <option value="{{ cls.pk }}">{{ cls }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" onclick="downloadReport('collection', 'pdf')" class="btn btn-primary btn-sm"><i class="bi bi-file-pdf"></i> PDF</button>
+                        <button type="button" onclick="downloadReport('collection', 'excel')" class="btn btn-outline btn-sm"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Defaulters Report -->
+    <div class="col-4">
+        <div class="card">
+            <div class="card-body">
+                <h3 style="font-size:15px;font-weight:600;margin-bottom:4px;"><i class="bi bi-exclamation-triangle me-1" style="color:#C77B3A;"></i> Defaulters Report</h3>
+                <p class="text-muted" style="font-size:12px;margin-bottom:16px;">List of students with overdue fees</p>
+                <form id="defaultersForm">
+                    <div style="margin-bottom:16px;">
+                        <label class="form-label">Class (Optional)</label>
+                        <select name="class_filter" class="form-select">
+                            <option value="">All Classes</option>
+                            {% for cls in classes %}
+                                <option value="{{ cls.pk }}">{{ cls }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" onclick="downloadReport('defaulters', 'pdf')" class="btn btn-warning btn-sm"><i class="bi bi-file-pdf"></i> PDF</button>
+                        <button type="button" onclick="downloadReport('defaulters', 'excel')" class="btn btn-outline btn-sm"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Ledger -->
+    <div class="col-4">
+        <div class="card">
+            <div class="card-body">
+                <h3 style="font-size:15px;font-weight:600;margin-bottom:4px;"><i class="bi bi-person-lines-fill me-1" style="color:#1565C0;"></i> Student Ledger</h3>
+                <p class="text-muted" style="font-size:12px;margin-bottom:16px;">Complete payment history for a single student</p>
+                <form id="ledgerForm">
+                    <div style="margin-bottom:16px;">
+                        <label class="form-label">Select Student</label>
+                        <select name="student_id" class="form-select" required>
+                            <option value="">Choose student...</option>
+                            {% for s in students %}
+                                <option value="{{ s.pk }}">{{ s.name }} ({{ s.roll_no }}) — {{ s.student_class }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="button" onclick="downloadReport('ledger', 'pdf')" class="btn btn-primary btn-sm"><i class="bi bi-file-pdf"></i> Download PDF</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function downloadReport(type, format) {
+    let params;
+    if (type === 'collection') {
+        const form = document.getElementById('collectionForm');
+        params = new URLSearchParams(new FormData(form)).toString();
+        window.open(`/reports/collection/${format}/?${params}`, '_blank');
+    } else if (type === 'defaulters') {
+        const form = document.getElementById('defaultersForm');
+        params = new URLSearchParams(new FormData(form)).toString();
+        window.open(`/reports/defaulters/${format}/?${params}`, '_blank');
+    } else if (type === 'ledger') {
+        const form = document.getElementById('ledgerForm');
+        const studentId = form.querySelector('[name=student_id]').value;
+        if (!studentId) { alert('Please select a student'); return; }
+        window.open(`/reports/ledger/pdf/?student_id=${studentId}`, '_blank');
+    }
+}
+</script>
+{% endblock %}

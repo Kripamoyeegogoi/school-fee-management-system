@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Collect Fee{% endblock %}
+{% block page_title %}Collect Fee{% endblock %}
+
+{% block content %}
+<form method="post" id="collectionForm">
+    {% csrf_token %}
+    <div class="collection-grid">
+        <!-- Left: Student Search + Info -->
+        <div>
+            <div class="card">
+                <div class="card-body">
+                    <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;"><i class="bi bi-search me-1"></i> Select Student</h3>
+                    <div class="student-search-box">
+                        <input type="text" id="studentSearch" class="form-control" placeholder="Type student name or roll number..." autocomplete="off">
+                        <div class="search-results-dropdown" id="searchDropdown"></div>
+                    </div>
+                    <input type="hidden" name="student_id" id="studentId">
+
+                    <div class="student-info-card" id="studentInfoCard">
+                        <div class="info-row">
+                            <span class="label">Name</span>
+                            <span id="infoName" class="fw-600"></span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">Roll No</span>
+                            <span id="infoRoll"></span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">Class</span>
+                            <span id="infoClass"></span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">Parent</span>
+                            <span id="infoParent"></span>
+                        </div>
+                        <div class="info-row">
+                            <span class="label">Contact</span>
+                            <span id="infoContact"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Fee Heads + Payment -->
+        <div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;"><i class="bi bi-list-check me-1"></i> Pending Fee Heads</h3>
+                    <div id="feeHeadsList">
+                        <div class="empty-state" id="noFeeMsg">
+                            <i class="bi bi-inbox"></i>
+                            <p>Search and select a student to view pending fees</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="paymentSection" style="display:none;">
+                <div class="card-body">
+                    <!-- Partial Payment Toggle -->
+                    <div style="margin-bottom:16px;">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
+                            <input type="checkbox" name="partial_payment" id="partialToggle" class="form-check-input" style="margin:0;">
+                            Enable partial payment
+                        </label>
+                    </div>
+
+                    <!-- Payment Mode -->
+                    <div style="margin-bottom:16px;">
+                        <label class="form-label">Payment Mode</label>
+                        <select name="payment_mode" class="form-select" required>
+                            <option value="Cash">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Online">Online</option>
+                            <option value="Cheque">Cheque</option>
+                        </select>
+                    </div>
+
+                    <!-- Notes -->
+                    <div style="margin-bottom:16px;">
+                        <label class="form-label">Notes (Optional)</label>
+                        <input type="text" name="notes" class="form-control" placeholder="Any additional notes...">
+                    </div>
+
+                    <!-- Total -->
+                    <div class="d-flex justify-between align-items-center" style="padding:16px 0;border-top:1px solid #E0DDD8;">
+                        <span style="font-size:14px;font-weight:600;">Total Payable</span>
+                        <span class="payment-total" id="totalAmount">₹0</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;margin-top:8px;">
+                        <i class="bi bi-check2-circle"></i> Submit Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const searchInput = document.getElementById('studentSearch');
+    const dropdown = document.getElementById('searchDropdown');
+    const studentIdField = document.getElementById('studentId');
+    const infoCard = document.getElementById('studentInfoCard');
+    const feeHeadsList = document.getElementById('feeHeadsList');
+    const noFeeMsg = document.getElementById('noFeeMsg');
+    const paymentSection = document.getElementById('paymentSection');
+    const totalDisplay = document.getElementById('totalAmount');
+    const partialToggle = document.getElementById('partialToggle');
+
+    let searchTimeout;
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const q = this.value.trim();
+        if (q.length < 2) { dropdown.style.display = 'none'; return; }
+
+        searchTimeout = setTimeout(() => {
+            fetch(`/fees/api/student-search/?q=${encodeURIComponent(q)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.results.length === 0) {
+                        dropdown.innerHTML = '<div class="search-item text-muted">No students found</div>';
+                    } else {
+                        dropdown.innerHTML = data.results.map(s => `
+                            <div class="search-item" onclick="selectStudent(${s.id})">
+                                <div class="student-name">${s.name}</div>
+                                <div class="student-meta">${s.roll_no} · ${s.class_name} · Parent: ${s.parent_name}</div>
+                            </div>
+                        `).join('');
+                    }
+                    dropdown.style.display = 'block';
+                });
+        }, 300);
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.student-search-box')) dropdown.style.display = 'none';
+    });
+
+    function selectStudent(id) {
+        dropdown.style.display = 'none';
+        fetch(`/fees/api/student/${id}/fees/`)
+            .then(r => r.json())
+            .then(data => {
+                const s = data.student;
+                studentIdField.value = s.id;
+                searchInput.value = s.name;
+
+                document.getElementById('infoName').textContent = s.name;
+                document.getElementById('infoRoll').textContent = s.roll_no;
+                document.getElementById('infoClass').textContent = s.class_name;
+                document.getElementById('infoParent').textContent = s.parent_name;
+                document.getElementById('infoContact').textContent = s.contact;
+                infoCard.style.display = 'block';
+
+                if (data.pending_fees.length === 0) {
+                    feeHeadsList.innerHTML = '<div class="empty-state"><i class="bi bi-check-circle"></i><p>All fees are paid!</p></div>';
+                    paymentSection.style.display = 'none';
+                } else {
+                    let html = '';
+                    data.pending_fees.forEach(fee => {
+                        html += `
+                            <div class="fee-head-item">
+                                <div class="fee-info">
+                                    <input type="checkbox" name="assignments" value="${fee.id}" class="form-check-input fee-checkbox" data-balance="${fee.balance}" checked>
+                                    <div>
+                                        <div class="fw-600">${fee.fee_type}</div>
+                                        <div class="text-muted" style="font-size:12px;">Due: ${fee.due_date} · Paid: ₹${parseFloat(fee.paid_amount).toFixed(2)}</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <input type="number" name="amount_${fee.id}" class="form-control partial-amount-input" value="${fee.balance}" min="1" max="${fee.balance}" step="0.01" data-balance="${fee.balance}">
+                                    <span class="fee-balance">₹${parseFloat(fee.balance).toFixed(2)}</span>
+                                </div>
+                            </div>`;
+                    });
+                    feeHeadsList.innerHTML = html;
+                    paymentSection.style.display = 'block';
+                    bindCheckboxes();
+                    calcTotal();
+                }
+            });
+    }
+
+    function bindCheckboxes() {
+        document.querySelectorAll('.fee-checkbox').forEach(cb => {
+            cb.addEventListener('change', calcTotal);
+        });
+        document.querySelectorAll('.partial-amount-input').forEach(inp => {
+            inp.addEventListener('input', calcTotal);
+        });
+    }
+
+    partialToggle.addEventListener('change', function() {
+        const inputs = document.querySelectorAll('.partial-amount-input');
+        inputs.forEach(inp => {
+            inp.style.display = this.checked ? 'block' : 'none';
+            if (!this.checked) inp.value = inp.dataset.balance;
+        });
+        calcTotal();
+    });
+
+    function calcTotal() {
+        let total = 0;
+        const isPartial = partialToggle.checked;
+        document.querySelectorAll('.fee-checkbox:checked').forEach(cb => {
+            if (isPartial) {
+                const inp = document.querySelector(`input[name="amount_${cb.value}"]`);
+                total += parseFloat(inp.value) || 0;
+            } else {
+                total += parseFloat(cb.dataset.balance);
+            }
+        });
+        totalDisplay.textContent = '₹' + total.toFixed(2);
+    }
+</script>
+{% endblock %}

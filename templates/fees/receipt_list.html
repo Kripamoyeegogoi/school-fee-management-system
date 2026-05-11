@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Receipts{% endblock %}
+{% block page_title %}Receipts{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div class="filter-bar">
+        <form method="get" class="d-flex gap-2" style="flex-wrap:wrap;">
+            <input type="text" name="search" class="form-control" placeholder="Search receipt or student..." value="{{ search }}" style="min-width:200px;">
+            <input type="date" name="date_from" class="form-control" value="{{ date_from }}" style="min-width:150px;" placeholder="From">
+            <input type="date" name="date_to" class="form-control" value="{{ date_to }}" style="min-width:150px;" placeholder="To">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Filter</button>
+            {% if search or date_from or date_to %}
+            <a href="{% url 'receipt-list' %}" class="btn btn-outline btn-sm">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Receipt No</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Date</th>
+                    <th>Mode</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for receipt in receipts %}
+                <tr>
+                    <td><strong>{{ receipt.receipt_no }}</strong></td>
+                    <td>{{ receipt.student.name }}</td>
+                    <td>{{ receipt.student.student_class }}</td>
+                    <td>{{ receipt.date|date:"d M Y" }}</td>
+                    <td><span class="badge badge-secondary">{{ receipt.payment_mode }}</span></td>
+                    <td><strong>₹{{ receipt.total_amount|floatformat:2 }}</strong></td>
+                    <td>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'receipt-detail' receipt.pk %}" class="btn btn-outline btn-sm" title="View"><i class="bi bi-eye"></i></a>
+                            <a href="{% url 'receipt-pdf' receipt.pk %}" class="btn btn-outline btn-sm" title="PDF"><i class="bi bi-file-pdf"></i></a>
+                            <a href="{% url 'receipt-delete' receipt.pk %}" class="btn btn-danger btn-sm" title="Delete"><i class="bi bi-trash3"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i class="bi bi-receipt"></i>
+                            <p>No receipts found</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if is_paginated %}
+        <nav>
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search }}&date_from={{ date_from }}&date_to={{ date_to }}">‹</a></li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}&search={{ search }}&date_from={{ date_from }}&date_to={{ date_to }}">{{ num }}</a>
+                    </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search }}&date_from={{ date_from }}&date_to={{ date_to }}">›</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

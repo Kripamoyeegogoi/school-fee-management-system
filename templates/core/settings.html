@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-6">
+        <!-- School Settings -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="settings-section">
+                    <h3><i class="bi bi-building me-1"></i> School Information</h3>
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update_school">
+                        {% for field in settings_form %}
+                            <div style="margin-bottom:14px;">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.errors %}
+                                    <div class="text-danger" style="font-size:12px;margin-top:4px;">{{ field.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Save Changes</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card">
+            <div class="card-body">
+                <div class="settings-section">
+                    <h3><i class="bi bi-shield-lock me-1"></i> Change Password</h3>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="change_password">
+                        {% for field in password_form %}
+                            <div style="margin-bottom:14px;">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                            </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Update Password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6">
+        <!-- Academic Years -->
+        <div class="card">
+            <div class="card-body">
+                <div class="settings-section">
+                    <h3><i class="bi bi-calendar3 me-1"></i> Academic Years</h3>
+
+                    <form method="post" style="margin-bottom:20px;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_year">
+                        <div class="row">
+                            <div class="col-4">
+                                <label class="form-label">Name</label>
+                                {{ year_form.name }}
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Start Date</label>
+                                {{ year_form.start_date }}
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">End Date</label>
+                                {{ year_form.end_date }}
+                            </div>
+                        </div>
+                        <div style="margin-top:10px;">
+                            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                                {{ year_form.is_active }} Set as active year
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm mt-2"><i class="bi bi-plus-lg"></i> Add Year</button>
+                    </form>
+
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for year in years %}
+                            <tr>
+                                <td>{{ year.name }}</td>
+                                <td>{{ year.start_date|date:"d M Y" }}</td>
+                                <td>{{ year.end_date|date:"d M Y" }}</td>
+                                <td>
+                                    {% if year.is_active %}
+                                        <span class="badge badge-success">Active</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if not year.is_active %}
+                                    <form method="post" action="{% url 'year-set-active' year.pk %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline btn-sm" title="Set Active">
+                                            <i class="bi bi-check-circle"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    <a href="{% url 'year-delete' year.pk %}" class="btn btn-danger btn-sm" title="Delete">
+                                        <i class="bi bi-trash3"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted">No academic years defined</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
